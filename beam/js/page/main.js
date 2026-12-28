@@ -11,7 +11,7 @@ import { Pages } from './pages.js';
 import { Look, css, loadFonts } from './ink.js';
 import { word } from './words.js';
 import { wake, output } from './audio.js';
-import { pixelsPerMm, refreshRate, isAndroid } from './device.js';
+import { pixelsPerMm, refreshRate } from './device.js';
 import { pwa } from './pwa.js';
 import { CONFIG } from '../config.js';
 
@@ -35,10 +35,10 @@ let choosing = false; // the system's file window is up
 let version = null;
 
 const actions = {
-  get offersCoffee() { return !!CONFIG.tipUpiId && isAndroid(); },
+  get offersCoffee() { return !!CONFIG.tipUpiId; },
   get offersShare() { return canShare; },
   flipLook, send, receive, stop, again, another, cancel, done: () => home(), flipCamera, save, share, receiveAnother,
-  licences: () => pages.licences(), coffee: () => pages.coffee(), install: () => app.install(),
+  licences: () => pages.licences(), coffee: () => pages.coffee(), install: () => (model.install === 'ios' ? pages.addToHome() : app.install()),
   allowCamera: () => receiving?.look(),
 };
 

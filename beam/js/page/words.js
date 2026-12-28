@@ -26,7 +26,8 @@ export const WORDS = Object.freeze({
   licences: 'Licences', made_with: 'Made with', close: 'Close', version: 'Version',
   coffee: 'Buy me a coffee', coffee_about: 'This app is free and stays free.\nOnly if you feel like it.', coffee_amount: 'Amount in rupees',
   coffee_less: 'Less', coffee_more: 'More', coffee_pay: 'Pay with UPI', coffee_not_now: 'Not now', coffee_note: 'Coffee', rupee: '₹',
-  install: 'Install', add_home: 'Share, then Add to Home Screen', // only on the page
+  install: 'Install SOL Beam', // only on the page, and the next two
+  add_home_how: 'Tap the Share button of your browser,\nthen “Add to Home Screen”.', coffee_scan: 'Scan with any UPI app',
 });
 
 export const word = id => WORDS[id];

@@ -45,7 +45,7 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; paddin
 .dim { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px; background: #000a; }
 .card { width: 100%; max-width: 360px; padding: 26px 20px 12px; border-radius: 28px; background: var(--row); text-align: center; }
 .card h2 { font-size: 19px; font-weight: 600; letter-spacing: -.3px; }
-.card p { margin: 8px 0 20px; font-size: 14px; line-height: 1.45; color: var(--grey); }
+.card p { white-space: pre-line; margin: 8px 0 20px; font-size: 14px; line-height: 1.45; color: var(--grey); }
 .answer { display: grid; place-items: center; width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 25px; font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 .primary { background: var(--button); color: var(--on-button); }
 .second { background: var(--line); color: var(--text); }
@@ -54,3 +54,7 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; paddin
 .amount input { width: 3.2ch; border: 0; background: none; color: inherit; font: inherit; appearance: textfield; -moz-appearance: textfield; }
 .amount input::-webkit-inner-spin-button { display: none; }
 .soft:focus-visible, .answer:focus-visible, .licences a:focus-visible { outline: 2px solid #28ec78; outline-offset: 2px; }
+.pay-code { display: block; width: 200px; height: 200px; margin: 16px auto 0; border-radius: 16px; image-rendering: pixelated; }
+.card .scan { margin: 10px 0 0; }
+.card .payee { margin: 12px 0 4px; color: var(--dust); font-size: 13px; }
+.payee::before { content: "✓ "; color: var(--coffee); }

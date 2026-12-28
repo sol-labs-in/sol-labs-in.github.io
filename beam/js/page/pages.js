@@ -2,6 +2,8 @@
 // saving?".
 import { word } from './words.js';
 import { CONFIG } from '../config.js';
+import { Qr } from '../qr.js';
+import { isPhone } from './device.js';
 
 const PARTS = ['zxing-cpp', 'zxing-wasm', 'inter', 'tabler'];
 const make = (tag, props = {}, ...children) => {
@@ -9,6 +11,18 @@ const make = (tag, props = {}, ...children) => {
   el.append(...children);
   return el;
 };
+
+/** [text] as a QR code, every dot 4 pixels, on white with its quiet edge. */
+function showCode(canvas, text) {
+  const data = new TextEncoder().encode(text);
+  const version = Qr.versionFor(data.length), n = Qr.side(version), dots = Qr.dots(data, version);
+  canvas.width = canvas.height = (n + 8) * 4;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dots[y * n + x]) pen.fillRect((x + 4) * 4, (y + 4) * 4, 4, 4);
+}
 
 export class Pages {
   constructor(root) {
@@ -52,14 +66,26 @@ export class Pages {
     if (version) list.append(make('p', { className: 'version', textContent: `${word('version')} ${version}` }));
   }
 
+  /** Safari has no button for it that a page could press: two steps, in words. */
+  addToHome() {
+    this.card(word('install'), word('add_home_how'), [
+      make('button', { type: 'button', className: 'answer primary', textContent: word('done'), onclick: () => this.close() }),
+    ]);
+  }
+
   coffee() {
+    const phone = isPhone(); // there an app for UPI may open; a computer shows a code for the phone instead
+    const code = make('canvas', { className: 'pay-code' });
+    code.setAttribute('role', 'img');
+    code.setAttribute('aria-label', word('coffee_scan'));
     let rupees = 100;
     const amount = make('input', { type: 'number', min: '1', inputMode: 'numeric', value: String(rupees) });
     amount.setAttribute('aria-label', word('coffee_amount'));
     const pay = make('a', { className: 'answer primary', textContent: word('coffee_pay') });
     const link = () => {
       const q = new URLSearchParams({ pa: CONFIG.tipUpiId, pn: CONFIG.tipName, am: String(rupees), cu: 'INR', tn: word('coffee_note') });
-      pay.href = `upi://pay?${q.toString().replace(/\+/g, '%20')}`;
+      pay.href = `upi://pay?${q.toString().replace(/\+/g, '%20').replace('%40', '@')}`; // the @ as it is, as payment codes everywhere have it
+      if (!phone) showCode(code, pay.getAttribute('href'));
     };
     const set = v => {
       rupees = Math.max(1, Math.round(v) || 1);
@@ -79,7 +105,8 @@ export class Pages {
     };
     this.card(word('coffee'), word('coffee_about'), [
       make('div', { className: 'amount' }, step(word('coffee_less'), -50), make('label', {}, word('rupee'), amount), step(word('coffee_more'), 50)),
-      pay,
+      ...(phone ? [pay] : [code, make('p', { className: 'scan', textContent: word('coffee_scan') })]),
+      make('p', { className: 'payee', textContent: CONFIG.tipName }),
       make('button', { type: 'button', className: 'answer quiet', textContent: word('coffee_not_now'), onclick: () => this.close() }),
     ]);
   }

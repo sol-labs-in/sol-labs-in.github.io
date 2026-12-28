@@ -29,4 +29,6 @@ export function refreshRate(frames = 20) {
   });
 }
 
-export const isAndroid = () => /Android/i.test(navigator.userAgentData?.platform ?? navigator.userAgent);
+
+/** A phone or a tablet: a finger, and no mouse. */
+export const isPhone = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;

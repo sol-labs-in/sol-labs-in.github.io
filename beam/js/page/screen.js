@@ -16,6 +16,7 @@ const ICON_GAP = 9;
 const FADE_S = 0.35;
 const MAX_DOTS = DOT_COLUMNS * 18;
 const CORNER = 32;
+const ROUND = 21; // half of a round button in the corner
 const SPEED_STEP = 20;
 const WINDOW_DOTS = 14;
 const NARROW = 130;
@@ -100,7 +101,7 @@ export class Screen {
     const a = this.actions;
     const list = {
       sun: ['', () => a.flipLook()], licences: [() => `${word('dare')} ${word('licences')}`, () => a.licences()],
-      cup: [word('coffee'), () => a.coffee()], install: [() => word(this.model.install === 'ios' ? 'add_home' : 'install'), () => a.install()],
+      cup: [word('coffee'), () => a.coffee()], install: [word('install'), () => a.install()],
       send: [word('send_file'), () => a.send()], receive: [word('receive'), () => a.receive()],
       stop: [() => word(this.model.stage === 'SENDING' ? 'cancel' : 'stop'), () => a.stop()],
       again: [word('send_again'), () => a.again()], another: [word('send_another'), () => a.another()],
@@ -246,8 +247,8 @@ export class Screen {
     const quiet = (id, baseline, w = Math.min(l.column, 240)) => put(id, l.columnX, baseline - 5, w, 48);
     put('sun', l.logoX, l.logoY - SUN_RADIUS, 48, 48);
     put('licences', l.dareX, l.dareY - 5, 260, 44);
-    put('cup', l.cupX, l.cupY, 48, 48);
-    put('install', l.stageX, this.installY - 5, Math.min(l.stage, 300), 40);
+    put('cup', this.cornerX(false), l.cupY, 48, 48);
+    put('install', this.cornerX(true), l.cupY, 48, 48);
     pill('send', l.sendY);
     pill('receive', l.receiveFirstY);
     if (this.shown === 'PREPARING') quiet('stop', l.readyStopY);
@@ -265,7 +266,24 @@ export class Screen {
     this.layFlip(this.now());
   }
 
-  get installY() { return Math.max(22, this.place.cupY - 22); }
+  /** The two round buttons beside the logo: coffee on the left, install on the right, their outer edges on the column's. */
+  cornerX(right) {
+    const l = this.place;
+    const edge = l.wide ? 28 : l.columnX - l.column / 2;
+    return right ? this.width - (l.wide ? 28 : this.width - l.columnX - l.column / 2) - ROUND : edge + ROUND;
+  }
+
+  round(ctx, name, x, y, colour, a) {
+    const p = this.palette;
+    ctx.beginPath();
+    ctx.arc(x, y, ROUND, 0, 2 * Math.PI);
+    ctx.fillStyle = css(p.row, a);
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = css(p.outline, 0.12 * a);
+    ctx.stroke();
+    icon(ctx, name, x, y, 20, colour, a);
+  }
 
   /** The camera's window: the same one while it looks and while the file comes. */
   windowAt() {
@@ -548,8 +566,8 @@ export class Screen {
   drawHome(ctx, t, a) {
     const l = this.place, p = this.palette, m = this.model;
     this.logo(ctx, l.logoX, l.logoY, t, a);
-    if (this.actions.offersCoffee) icon(ctx, 'coffee', l.cupX, l.cupY, 19, p.coffee, a * this.press('cup'));
-    if (m.install) centred(ctx, word(m.install === 'ios' ? 'add_home' : 'install'), this.s(13, 400), l.stageX, this.installY, p.grey, a * this.press('install'), l.stage);
+    if (this.actions.offersCoffee) this.round(ctx, 'coffee', this.cornerX(false), l.cupY, p.coffee, a * this.press('cup'));
+    if (m.install) this.round(ctx, 'download', this.cornerX(true), l.cupY, p.text, a * this.press('install'));
     const time = this.still.matches ? 3 : t;
     this.field(ctx, l.stageX, l.homeDotsTop, l.homeDotsRows, a, false, i => [Dots.drift(i, time), Dots.spark(i, time)]);
     const head = this.s(27, 500, -0.3);
