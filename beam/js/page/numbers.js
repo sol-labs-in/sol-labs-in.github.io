@@ -53,7 +53,7 @@ export function receivingLines(receiving, sound, before, version) {
       `camera ${w} x ${h}, ${settings?.frameRate ? Math.round(settings.frameRate) : '?'} fps said, ${((frames - was.frames) / seconds).toFixed(0)} come; ${receiving.path ?? 'no picture read yet'}`,
       `${receiving.pool.readers.length} readers, ${(taken / seconds).toFixed(1)} pictures a second, ${st.ms.toFixed(0)} ms a picture (middle)`,
       `readable ${percent(st.readable - was.readable, taken)}, ${taken > 0 ? ((st.codes - was.codes) / taken).toFixed(1) : '-'} codes a picture, ${st.pixelsADot.toFixed(1)} px a dot`,
-      `speed ${st.step === null ? '-' : st.step + 1} of ${st.steps || '-'}, caught ${percent(st.got - was.got, st.shown - was.shown)}`,
+      `speed ${st.step === null ? '-' : st.step + 1} of ${st.steps || '-'}, caught ${percent(st.got - was.got, st.shown - was.shown)}${st.slow ? ' of the screens looked at' : ''}`,
       `${word ? `chirped "${word.text}" ${ago(word.at)}` : 'nothing chirped yet'}; sound ${sound.state}${sound.rate ? ` ${hz(sound.rate)}` : ''}`,
       `version ${version ?? '?'}`,
     ],

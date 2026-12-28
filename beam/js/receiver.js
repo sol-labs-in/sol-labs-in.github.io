@@ -51,6 +51,8 @@ export class Receiver {
     this.used = new Array(Tuning.BLOCK_PIECES); // scratch: the rows an equation takes
     this.accepted = false;
     this.screen = 0; // of the blip taken last
+    this.step = 0; // its sender's speed, and whether it was the card: for the page's Looked
+    this.wasCard = false;
     this.bigAt = null;
     /** Blips that fitted their seal, and of those the ones that told nothing new. */
     this.caught = 0;
@@ -81,7 +83,7 @@ export class Receiver {
       const took = this.take(bytes, at);
       if (took !== 'NOTHING' && took !== 'TOO_BIG') { // a file we won't take isn't "seen"
         good++;
-        screens?.add(this.screen);
+        screens?.add(this.screen, this.step, this.wasCard);
       }
     }
     return good;
@@ -110,6 +112,8 @@ export class Receiver {
     this.caught++;
     const says = Says.unpack(head.says);
     this.screen = says.screen;
+    this.step = says.step;
+    this.wasCard = head.kind === Blip.CARD;
     // Only what comes with a later blip is news. A card has numbers of its own. The stop mark is no speed.
     if (says.step === Says.STOP) s.stopped = true;
     else if (head.kind === Blip.DATA && head.number > s.saidAt) {

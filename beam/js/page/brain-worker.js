@@ -4,6 +4,7 @@
 import { Receiver } from '../receiver.js';
 import { Talker } from '../talk.js';
 import { Catcher } from '../catcher.js';
+import { Looked } from '../looked.js';
 import { Reception } from '../screen/flows.js';
 import { SignalLight } from '../screen/signal.js';
 
@@ -19,7 +20,7 @@ function begin(number, keep) {
   else receiver = new Receiver();
   reception = new Reception(receiver);
   talker = new Talker();
-  catcher = new Catcher(receiver, talker);
+  catcher = new Catcher(receiver, talker, undefined, new Looked());
   light = new SignalLight();
   latest = null;
   times.length = 0;
@@ -51,13 +52,13 @@ function reader(port) {
 function glance() {
   if (!reception) return;
   latest = reception.look(dots);
-  const [shown, got] = receiver.flow;
+  const [shown, got] = catcher.judged;
   const signal = light.see(Math.floor(performance.now()), catcher.taken, catcher.readable, shown, got, catcher.trying);
   postMessage({
     type: 'glance', sitting, glance: latest, far: catcher.tooFar, signal,
     stats: {
       taken: catcher.taken, readable: catcher.readable, codes: catcher.codes, torn: catcher.torn, pixelsADot: catcher.pixelsADot, ms: middle(),
-      shown, got, step: receiver.says?.step ?? null, steps: receiver.speeds.length,
+      shown, got, slow: catcher.looked.slow, step: receiver.says?.step ?? null, steps: receiver.speeds.length,
     },
   });
 }
