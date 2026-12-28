@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" data-look="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOL Beam</title>
+<meta name="description" content="Send anything. Without the internet. One screen shows it, a camera catches it.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" id="theme" content="#000000">
+<meta name="apple-mobile-web-app-title" content="SOL Beam">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="lib/Inter.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="app">
+<!-- From below: the screen, the codes, the camera's window, what lies on the camera, the places to tap. -->
+<canvas id="under" aria-hidden="true"></canvas>
+<canvas id="codes" aria-hidden="true" hidden></canvas>
+<div id="window" hidden><video id="sight" playsinline muted autoplay disablepictureinpicture aria-hidden="true"></video></div>
+<canvas id="over" aria-hidden="true"></canvas>
+<div id="hits"></div>
+<p id="live" role="status" aria-live="polite"></p>
+</main>
+<div id="probe" aria-hidden="true"></div>
+<input id="chooser" type="file" hidden aria-hidden="true" tabindex="-1">
+<noscript>SOL Beam needs JavaScript. Everything runs on this device; nothing is sent anywhere.</noscript>
+<script type="module" src="js/page/main.js"></script>
+</body>
+</html>

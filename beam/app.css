@@ -1,0 +1,53 @@
+/* The layers of the page, the quiet pages and the one question. What is on the screens is drawn in js/page/screen.js. */
+:root {
+  --back: #000; --text: #f5f5f7; --grey: #86868b; --dust: #a1a1a6; --row: #1c1c1e; --button: #f5f5f7; --on-button: #000;
+  --coffee: #86b894; --line: #2c2c2e;
+  color-scheme: dark;
+}
+:root[data-look="light"] {
+  --back: #fff; --text: #1d1d1f; --grey: #6e6e73; --dust: #86868b; --row: #f5f5f7; --button: #1d1d1f; --on-button: #fff;
+  --coffee: #4b8a5e; --line: #e8e8ed;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #000; color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-text-size-adjust: none; text-size-adjust: none; user-select: none; -webkit-user-select: none; }
+#app { position: fixed; inset: 0; overflow: hidden; touch-action: manipulation; }
+#under, #codes, #over, .cover { position: absolute; left: 0; top: 0; display: block; }
+#codes { image-rendering: pixelated; }
+#over, .cover { pointer-events: none; }
+#window { position: absolute; overflow: hidden; border-radius: 32px; }
+#sight { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+#hits { position: absolute; inset: 0; pointer-events: none; }
+.hit { position: absolute; border: 0; background: none; cursor: pointer; pointer-events: auto; outline: none; }
+#hit-sun { cursor: default; }
+.hit:focus-visible { outline: 2px solid #28ec78; outline-offset: 2px; }
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The room a notch or a home bar takes: read by screen.js. */
+#probe { position: fixed; visibility: hidden; pointer-events: none; width: 0; height: 0; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+.dropping #app::after { content: ""; position: absolute; inset: 10px; border: 3px solid #28ec78; border-radius: 28px; box-shadow: 0 0 24px #28ec7866; pointer-events: none; }
+noscript { position: fixed; inset: 0; display: grid; place-items: center; padding: 28px; text-align: center; color: #f5f5f7; }
+
+/* licences */
+.page { position: absolute; inset: 0; background: var(--back); display: flex; flex-direction: column; align-items: center; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
+.licences { flex: 1; width: 100%; max-width: 680px; overflow: auto; padding: 56px 28px 24px; user-select: text; -webkit-user-select: text; }
+.licences a { color: var(--text); text-decoration: none; font-size: 14px; }
+.licences h2 { font-size: 22px; font-weight: 600; letter-spacing: -.3px; margin: 24px 0 12px; }
+.licences h3 { font-size: 14px; font-weight: 600; margin: 26px 0 8px; }
+.licences pre { font: 12px/1.5 Inter, system-ui, sans-serif; color: var(--grey); white-space: pre-wrap; overflow-wrap: anywhere; }
+.soft { min-width: 48px; min-height: 48px; padding: 0 20px; border: 0; background: none; color: var(--dust); font: 400 15px Inter, system-ui, sans-serif; cursor: pointer; }
+
+/* the one question */
+.dim { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px; background: #000a; }
+.card { width: 100%; max-width: 360px; padding: 26px 20px 12px; border-radius: 28px; background: var(--row); text-align: center; }
+.card h2 { font-size: 19px; font-weight: 600; letter-spacing: -.3px; }
+.card p { margin: 8px 0 20px; font-size: 14px; line-height: 1.45; color: var(--grey); }
+.answer { display: grid; place-items: center; width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 25px; font: 600 15px Inter, system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.primary { background: var(--button); color: var(--on-button); }
+.second { background: var(--line); color: var(--text); }
+.quiet { background: none; color: var(--dust); font-weight: 400; }
+.amount { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--coffee); font-size: 40px; font-weight: 300; }
+.amount input { width: 3.2ch; border: 0; background: none; color: inherit; font: inherit; appearance: textfield; -moz-appearance: textfield; }
+.amount input::-webkit-inner-spin-button { display: none; }
+.soft:focus-visible, .answer:focus-visible, .licences a:focus-visible { outline: 2px solid #28ec78; outline-offset: 2px; }
