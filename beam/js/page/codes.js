@@ -140,9 +140,11 @@ export class Codes {
       else ctx.rect(left, top, bw * lit, bh);
       ctx.clip();
       roundRect(ctx, left, top, left + bw, top + bh, round);
-      ctx.rect(left + wide, top + bh - wide, bw - 2 * wide, -(bh - 2 * wide)); // the other way round: a hole
+      // The hole for the codes. Not by drawing it the other way round: Safari lays a rectangle always the same way, and
+      // the whole card turned green behind the codes (iPhone, 28 Dec).
+      ctx.rect(left + wide, top + wide, bw - 2 * wide, bh - 2 * wide);
       ctx.fillStyle = g;
-      ctx.fill();
+      ctx.fill('evenodd');
       ctx.restore();
     }
     // the codes
