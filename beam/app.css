@@ -24,6 +24,8 @@ body { background: #000; color: var(--text); font-family: Inter, system-ui, sans
 #hit-sun { cursor: default; }
 .hit:focus-visible { outline: 2px solid #28ec78; outline-offset: 2px; }
 #live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Numbers on demand (?numbers): over the screen, never in the way of a tap. */
+#numbers { position: absolute; left: env(safe-area-inset-left, 0); top: env(safe-area-inset-top, 0); z-index: 4; max-width: 100%; margin: 0; padding: 3px 6px; font: 9px/1.35 ui-monospace, Consolas, Menlo, monospace; color: #9a9aa0; background: #000c; white-space: pre-wrap; pointer-events: none; }
 /* The room a notch or a home bar takes: read by screen.js. */
 #probe { position: fixed; visibility: hidden; pointer-events: none; width: 0; height: 0; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
 .dropping #app::after { content: ""; position: absolute; inset: 10px; border: 3px solid #28ec78; border-radius: 28px; box-shadow: 0 0 24px #28ec7866; pointer-events: none; }
@@ -36,6 +38,7 @@ noscript { position: fixed; inset: 0; display: grid; place-items: center; paddin
 .licences h2 { font-size: 22px; font-weight: 600; letter-spacing: -.3px; margin: 24px 0 12px; }
 .licences h3 { font-size: 14px; font-weight: 600; margin: 26px 0 8px; }
 .licences pre { font: 12px/1.5 Inter, system-ui, sans-serif; color: var(--grey); white-space: pre-wrap; overflow-wrap: anywhere; }
+.licences .version { font-size: 11px; color: var(--grey); margin: 28px 0 0; }
 .soft { min-width: 48px; min-height: 48px; padding: 0 20px; border: 0; background: none; color: var(--dust); font: 400 15px Inter, system-ui, sans-serif; cursor: pointer; }
 
 /* the one question */

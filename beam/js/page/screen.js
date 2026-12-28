@@ -79,6 +79,8 @@ export class Screen {
     this.lostAt = 0;
     this.forgetAim();
     this.pressed = null;
+    /** CSS pixels at the top of the sending screen that the codes keep out of (the numbers, when asked for). */
+    this.band = 0;
     this.lastSpoken = '';
     this.queued = 0;
     this.calm = false;
@@ -155,7 +157,7 @@ export class Screen {
   /** The codes' room in device pixels. */
   codesRoom() {
     const c = this.place.codes, d = this.dpr;
-    const left = Math.ceil(c.left * d), top = Math.ceil(c.top * d);
+    const left = Math.ceil(c.left * d), top = Math.ceil((c.top + this.band) * d);
     return { left, top, width: Math.floor(c.right * d) - left, height: Math.floor(c.bottom * d) - top };
   }
 

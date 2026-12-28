@@ -1,7 +1,7 @@
 // One reader: takes a camera picture, asks the brain where and how to look, reads, hands the finds to the brain, and
 // says it is free. Pictures are dropped before they get here when all readers are busy: never a queue.
 import { readBarcodes, prepareZXingModule } from '../../lib/zxing/reader/index.js';
-import { see, brightness, lumaOf, WITH_BRIGHTNESS } from '../see.js';
+import { see, brightness, lumaOf, halved, WITH_BRIGHTNESS } from '../see.js';
 import { readWays } from '../ladder.js';
 import { Tuning } from '../tuning.js';
 
@@ -12,6 +12,7 @@ let brain = null;
 let answer = null;
 let canvas = null, pen = null;
 let noFrames = false; // this browser's camera frames can't be copied out
+let path = ''; // how the last picture's brightness was had (for the numbers)
 
 const ask = message => new Promise(resolve => {
   answer = resolve;
@@ -21,6 +22,7 @@ const ask = message => new Promise(resolve => {
 /** The brightness of one rectangle of the picture. */
 async function plane(picture, box) {
   if (WITH_BRIGHTNESS.has(picture.format)) {
+    path = `brightness planes (${picture.format} ${picture.visibleRect.width} x ${picture.visibleRect.height})`;
     try {
       return await lumaOf(picture, box);
     } catch (e) {
@@ -29,6 +31,7 @@ async function plane(picture, box) {
     }
   }
   const w = box.right - box.left, h = box.bottom - box.top;
+  path = 'drawn pictures';
   if (picture.data) { // already brightness, or RGBA from a browser without OffscreenCanvas
     const out = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) {
@@ -50,8 +53,16 @@ async function work(picture, width, height, sitting) {
   if (!plan) return;
   const from = performance.now();
   const box = plan.look;
-  const part = await plane(picture, box);
-  const read = await readWays(plan.ladder, Tuning.METHODS.length, way => see(readBarcodes, part, box.right - box.left, box.bottom - box.top, box.left, box.top, Tuning.METHODS[way]));
+  let part = await plane(picture, box);
+  let w = box.right - box.left, h = box.bottom - box.top, scale = 1;
+  if (plan.half) {
+    part = halved(part, w, h);
+    w >>= 1;
+    h >>= 1;
+    scale = 2;
+    path += ', read halved';
+  }
+  const read = await readWays(plan.ladder, Tuning.METHODS.length, way => see(readBarcodes, part, w, h, box.left, box.top, Tuning.METHODS[way], scale));
   const again = await ask({ type: 'read', read, sitting, ms: performance.now() - from });
   if (again) {
     const whole = { left: 0, top: 0, right: width, bottom: height };
@@ -74,7 +85,7 @@ onmessage = async ({ data: m }) => {
   }
   try {
     await work(m.picture, m.width, m.height, m.sitting);
-    postMessage({ type: 'free' });
+    postMessage({ type: 'free', path });
   } catch (e) { // one bad picture must not end the reader
     postMessage({ type: 'free', why: String(e), noFrames });
   } finally {

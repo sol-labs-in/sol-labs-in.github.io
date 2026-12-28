@@ -10,7 +10,7 @@ import { Receiving } from './receiving.js';
 import { Pages } from './pages.js';
 import { Look, css, loadFonts } from './ink.js';
 import { word } from './words.js';
-import { wake } from './audio.js';
+import { wake, output } from './audio.js';
 import { pixelsPerMm, refreshRate, isAndroid } from './device.js';
 import { pwa } from './pwa.js';
 import { CONFIG } from '../config.js';
@@ -22,6 +22,7 @@ const $ = id => document.getElementById(id);
 const el = { under: $('under'), over: $('over'), codes: $('codes'), window: $('window'), video: $('sight'), hits: $('hits'), live: $('live'), probe: $('probe') };
 
 const model = new Model();
+const NUMBERS = new URLSearchParams(location.search).has('numbers');
 const pages = new Pages($('app'));
 let sending = null;
 let receiving = null;
@@ -30,6 +31,8 @@ let job = 0; // tells a late answer from the current one
 let shared = false;
 let refresh = 60;
 let wakeLock = null;
+let choosing = false; // the system's file window is up
+let version = null;
 
 const actions = {
   get offersCoffee() { return !!CONFIG.tipUpiId && isAndroid(); },
@@ -46,6 +49,12 @@ try {
 
 Look.load();
 const screen = new Screen(model, el, actions);
+if (NUMBERS) {
+  import('./numbers.js').then(({ numbers, BAND }) => {
+    screen.band = BAND;
+    numbers($('app'), () => ({ model, screen, sending, receiving, version, display: { refresh, pixelsPerMm: pixelsPerMm() }, sound: output() }));
+  });
+}
 
 // ---- the screen's state
 
@@ -189,7 +198,9 @@ function flipLook() {
 // ---- sending
 
 const chooser = $('chooser');
+chooser.addEventListener('cancel', () => { choosing = false; });
 chooser.addEventListener('change', () => {
+  choosing = false;
   const file = chooser.files?.[0];
   chooser.value = '';
   if (file) startSending(file);
@@ -197,8 +208,12 @@ chooser.addEventListener('change', () => {
 
 function send() {
   wake();
+  choosing = true;
   chooser.click();
 }
+
+// A browser that doesn't say when the file window is closed: the next touch or key on the page says so.
+for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, () => { choosing = false; }, true);
 
 async function startSending(file) {
   endAll();
@@ -490,6 +505,9 @@ addEventListener('paste', e => {
   }
 });
 
+// A microphone that couldn't be opened is asked for once more at a tap on the sending screen.
+addEventListener('pointerdown', () => sending?.listen());
+
 // ---- leaving, returning, resizing
 
 document.addEventListener('visibilitychange', () => {
@@ -515,10 +533,14 @@ function resized() {
 addEventListener('resize', resized);
 visualViewport?.addEventListener('resize', resized);
 
+/** Nothing under way and nothing to lose: the one time a new version may reload the page. */
+const idle = () => model.stage === 'HOME' && !pages.open && !choosing && !document.documentElement.classList.contains('dropping');
 const app = pwa(kind => {
   model.install = kind;
   screen.changed();
-});
+}, idle);
+pages.version = app.version;
+app.version.then(v => { version = v; });
 
 theme();
 show('HOME');

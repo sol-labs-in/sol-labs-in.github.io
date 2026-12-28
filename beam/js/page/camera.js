@@ -1,4 +1,4 @@
-// The camera, by web standards only: the highest resolution offered, the camera that looks away from the person where
+// The camera, by web standards only: a 1080p picture (reading 4K takes a browser some three times as long), the camera that looks away from the person where
 // the device has one, any webcam otherwise. Pictures go to whoever is free; dropped, never queued.
 
 export class Camera {
@@ -11,16 +11,21 @@ export class Camera {
     this.mirrored = false;
     this.pictured = false;
     this.generation = 0;
+    this.frames = 0; // pictures the camera has given
   }
 
   get canFlip() { return this.devices.length > 1; }
   get size() { return [this.video.videoWidth, this.video.videoHeight]; }
+  /** What the running track says of itself, or null. */
+  settings() { return this.stream?.getVideoTracks()[0]?.getSettings?.() ?? null; }
 
   /** Starts; [onPicture](video) is called for every new picture. Resolves to null or a trouble. */
   async open(onPicture) {
     const mine = ++this.generation;
     if (!navigator.mediaDevices?.getUserMedia) return 'NO_CAMERA';
-    const wish = { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 } };
+    // The camera's own sizes only (resizeMode): a browser asked for a shape the camera lacks would cut the picture, and
+    // the codes with it, and one that shrinks a large picture for show still hands the reader the large frame.
+    const wish = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, resizeMode: 'none' };
     if (this.device) wish.deviceId = { exact: this.device };
     else wish.facingMode = { ideal: this.facing };
     let stream;
@@ -75,6 +80,7 @@ export class Camera {
       if (video.readyState >= 2 && video.videoWidth && video.currentTime !== last) {
         last = video.currentTime;
         this.pictured = true;
+        this.frames++;
         onPicture(video);
       }
       next();

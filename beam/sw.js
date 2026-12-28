@@ -1,6 +1,6 @@
 // Keeps the whole page on the device, so that it opens and works without a network. Only this folder's own files, in a
 // cache of its own name: other pages of the same address are never touched. VERSION and FILES come from tools/stamp.mjs.
-const VERSION = 'b387120dc13c';
+const VERSION = 'd1f1d3d181ab';
 const FILES = [
   'app.css',
   'icons/apple-touch-icon.png',
@@ -29,6 +29,7 @@ const FILES = [
   'js/page/icons.js',
   'js/page/ink.js',
   'js/page/main.js',
+  'js/page/numbers.js',
   'js/page/pages.js',
   'js/page/pwa.js',
   'js/page/read-worker.js',
@@ -69,9 +70,32 @@ const MINE = `sol-beam ${HERE.pathname} `;
 const NAME = MINE + VERSION;
 
 self.addEventListener('install', event => {
-  // All or nothing, and fresh from the network. The new version waits until no page is open: a transfer is never cut.
+  // All or nothing, and fresh from the network. The new version then waits: a transfer is never cut.
   event.waitUntil(caches.open(NAME).then(cache => cache.addAll(FILES.map(f => new Request(new URL(f, HERE), { cache: 'reload' })))));
 });
+
+// A waiting version takes over at once only when every open page of ours says that nothing is under way in it: the old
+// version's files go with the change, and a page at work may still need one. A page that doesn't answer counts as at
+// work; with no page open the browser lets the new version in by itself.
+self.addEventListener('message', event => {
+  if (event.data?.beam === 'version') event.ports[0]?.postMessage(VERSION);
+  if (event.data?.beam === 'take over') event.waitUntil(allIdle().then(yes => { if (yes) self.skipWaiting(); }));
+});
+
+async function allIdle() {
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const ours = open.filter(client => [HERE.pathname, `${HERE.pathname}index.html`].includes(new URL(client.url).pathname));
+  return (await Promise.all(ours.map(idle))).every(Boolean);
+}
+
+function idle(client) {
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = e => resolve(e.data === true);
+    setTimeout(() => resolve(false), 1000);
+    client.postMessage({ beam: 'idle?' }, [port2]);
+  });
+}
 
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(names => Promise.all(names.filter(n => n.startsWith(MINE) && n !== NAME).map(n => caches.delete(n)))));

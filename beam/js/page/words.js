@@ -23,7 +23,7 @@ export const WORDS = Object.freeze({
   trouble_CAMERA_BUSY: 'Another app is using the camera.',
   trouble_NOT_SAVED: 'The file could not be saved.', trouble_BROKEN: 'It didn’t arrive whole. Please try again.',
   trouble_UNABLE: 'This browser can’t do it. Please try a newer one.', // only on the page
-  licences: 'Licences', made_with: 'Made with', close: 'Close',
+  licences: 'Licences', made_with: 'Made with', close: 'Close', version: 'Version',
   coffee: 'Buy me a coffee', coffee_about: 'This app is free and stays free.\nOnly if you feel like it.', coffee_amount: 'Amount in rupees',
   coffee_less: 'Less', coffee_more: 'More', coffee_pay: 'Pay with UPI', coffee_not_now: 'Not now', coffee_note: 'Coffee', rupee: '₹',
   install: 'Install', add_home: 'Share, then Add to Home Screen', // only on the page

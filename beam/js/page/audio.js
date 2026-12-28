@@ -2,24 +2,47 @@
 // still goes; only the talk back is missing.
 import { Chirp } from '../chirp.js';
 
-let context = null;
+let context = null; // plays the chirps
+let ears = null; // runs the microphone, at the device's own rate (the worklet brings it to 48 kHz)
 
-/** Call inside a tap: a browser lets sound start only then. */
+const Make = () => window.AudioContext || window.webkitAudioContext;
+const resume = c => { if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); };
+
+/**
+ * Call inside a tap: a browser lets sound start only then. Both contexts are made here, and both are asked to run again
+ * at every later tap and when the page comes back: a file chooser, a call or a locked screen can stop them.
+ */
 export function wake() {
   try {
-    const Make = window.AudioContext || window.webkitAudioContext;
     if (!context) {
       try {
-        context = new Make({ sampleRate: Chirp.RATE, latencyHint: 'interactive' });
+        context = new (Make())({ sampleRate: Chirp.RATE, latencyHint: 'interactive' });
       } catch {
-        context = new Make();
+        context = new (Make())();
       }
     }
-    if (context.state !== 'running') context.resume().catch(() => {});
+    if (!ears || ears.state === 'closed') ears = new (Make())();
   } catch {
-    context = null;
+    context ??= null;
   }
+  again();
   return context;
+}
+
+function again() {
+  resume(context);
+  resume(ears);
+}
+
+if (globalThis.addEventListener && globalThis.document) {
+  addEventListener('pointerdown', again, true);
+  addEventListener('touchend', again, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); });
+}
+
+/** The state of the sound that plays the chirps (for the numbers). */
+export function output() {
+  return { state: context ? context.state : 'not started', rate: context?.sampleRate ?? 0 };
 }
 
 /** What kind of sound this is, where the browser asks (so that a silent switch doesn't swallow the chirps). */
@@ -50,45 +73,57 @@ export function say(sound) {
   });
 }
 
+// The three processings a phone lays on a microphone would swallow sounds this high.
+const PLAIN = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+const processed = track => {
+  const s = track?.getSettings?.() ?? {};
+  return s.echoCancellation === true || s.noiseSuppression === true || s.autoGainControl === true;
+};
+
 /**
- * The microphone, 48 kHz mono in pieces, until stop(). Resolves to null if it can't be had. [context_] lets a test
- * hand in its own.
+ * The microphone, 48 kHz mono in pieces, until stop(). Resolves to {stop, info} or {failed: why}: the file still goes
+ * without it.
  */
 export async function hear(heard) {
-  const ctx = wake();
-  if (!ctx || !ctx.audioWorklet || !navigator.mediaDevices?.getUserMedia) return null;
+  wake();
+  if (!ears?.audioWorklet || !navigator.mediaDevices?.getUserMedia) return { failed: 'this browser can\'t' };
   let stream = null;
-  let own = null; // a context of its own, where the shared one refuses the microphone's rate
   try {
     session('play-and-record');
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false });
-    let at = ctx, source;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { ...PLAIN, channelCount: 1 }, video: false });
+    const track = stream.getAudioTracks()[0];
+    // a browser that took no notice of the plain words is asked once more on the running track
+    if (processed(track)) await track.applyConstraints?.(PLAIN).catch(() => {});
+    let at = ears, source;
     try {
       source = at.createMediaStreamSource(stream);
-    } catch {
-      const Make = window.AudioContext || window.webkitAudioContext;
-      at = own = new Make();
+    } catch { // a browser that wants the microphone's own rate
+      const rate = track.getSettings?.().sampleRate;
+      at = ears = new (Make())(rate ? { sampleRate: rate } : undefined);
       source = at.createMediaStreamSource(stream);
     }
     await at.audioWorklet.addModule(new URL('./ear-worklet.js', import.meta.url));
-    if (at.state !== 'running') at.resume().catch(() => {});
+    resume(at);
     const node = new AudioWorkletNode(at, 'ear', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     node.port.onmessage = e => heard(e.data);
     const quiet = at.createGain();
     quiet.gain.value = 0; // it must reach the speaker to run, and must not be heard there
     source.connect(node).connect(quiet).connect(at.destination);
     return {
+      /** What runs, for the numbers. */
+      info() {
+        const settings = track.getSettings?.() ?? null;
+        return { settings, rate: settings?.sampleRate ?? 0, contextRate: at.sampleRate, contextState: at.state };
+      },
       stop() {
         node.port.onmessage = null;
         source.disconnect();
         node.disconnect();
         stream.getTracks().forEach(t => t.stop());
-        own?.close();
       },
     };
-  } catch {
+  } catch (e) {
     stream?.getTracks().forEach(t => t.stop());
-    own?.close();
-    return null;
+    return { failed: e?.name === 'NotAllowedError' ? 'refused' : e?.name ?? 'failed' };
   }
 }

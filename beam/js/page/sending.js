@@ -29,6 +29,14 @@ export class Sending {
     this.meter = new Meter(10_000); // how fast the percent it hears go up
     this.hearing = null;
     this.listening = false;
+    // for the numbers
+    this.top = 0;
+    this.shown = null; // the codes on the screen now: {level, wall, blips, perSecond}
+    this.rate1 = 0; // screens of codes put up in the last second
+    this.marks = [];
+    this.mic = { state: 'not asked', pieces: 0 };
+    this.asking = 0; // tells a late answer from the newest one
+    this.lastHeard = null;
     const room = screen.codesRoom();
     this.room = [room.width, room.height];
     this.worker = new Worker(new URL('./show-worker.js', import.meta.url), { type: 'module' });
@@ -46,6 +54,7 @@ export class Sending {
       this.id = m.id;
       this.pieces = m.pieces;
       this.conductor = new Conductor(m.level, m.top);
+      this.top = m.top;
       this.ear = new Ear(m.id, (what, value) => this.told(what, value));
       this.on.ready(m.card, m.pieces);
       this.fill();
@@ -58,6 +67,7 @@ export class Sending {
       if (m.round !== this.round) return;
       this.conductor.turned(m.level, m.first, m.top);
       this.turning = false;
+      this.top = m.top;
       this.fill();
     } else if (m.type === 'failed') {
       this.on.trouble(m.trouble);
@@ -66,6 +76,7 @@ export class Sending {
 
   told(what, value) {
     if (!this.alive) return;
+    this.lastHeard = { text: `${Chirp.name(what)} ${value}`, at: performance.now(), count: (this.lastHeard?.count ?? 0) + 1 };
     this.conductor.told(what, value);
     // It has trouble reading: no colours for a while.
     if (what === Chirp.COARSER || what === Chirp.JUMP_DOWN) this.screen.codes.plainUntil = performance.now() + 10_000;
@@ -95,7 +106,10 @@ export class Sending {
     this.pace.shown(now, period, next.hold, this.rate);
     this.screen.codes.put(next);
     this.screens++;
-    this.shownLevel = next.level;
+    this.shown = next;
+    this.marks.push(now);
+    while (this.marks[0] <= now - 1000) this.marks.shift();
+    this.rate1 = this.marks.length;
     this.fill();
   }
 
@@ -132,18 +146,30 @@ export class Sending {
   async listen() {
     if (!this.running || !this.ear || this.listening || document.hidden) return;
     this.listening = true;
-    const hearing = await hear(sound => this.ear.hear(sound));
-    if (!this.alive || !this.running) {
-      hearing?.stop();
+    const mine = ++this.asking;
+    this.mic = { state: 'asking', pieces: 0 };
+    const hearing = await hear(sound => {
+      if (mine !== this.asking) return;
+      this.mic.pieces++;
+      this.ear.hear(sound);
+    });
+    if (mine !== this.asking || !this.alive || !this.running) {
+      hearing.stop?.(); // the page left or asked again meanwhile: only one ear at a time
+      return;
+    }
+    if (hearing.failed) { // refused or no microphone: it works without, and a later tap asks once more
+      this.mic.state = `off (${hearing.failed})`;
       this.listening = false;
       return;
     }
-    this.hearing = hearing; // null: refused or no microphone. It works without.
+    this.hearing = hearing;
+    Object.assign(this.mic, hearing.info(), { state: 'on' });
   }
 
   /** The page left the screen: nothing is drawn and nothing is heard until run(). */
   rest() {
     this.running = false;
+    this.asking++;
     this.hearing?.stop();
     this.hearing = null;
     this.listening = false;

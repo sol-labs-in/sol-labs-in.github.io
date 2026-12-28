@@ -10,6 +10,8 @@ import { SignalLight } from '../screen/signal.js';
 let receiver = null, reception = null, talker = null, catcher = null, light = null;
 let sitting = 0, dots = 32, latest = null;
 const plans = new Map(); // the plan each reader is working on
+const times = []; // the milliseconds of the last pictures
+const middle = () => (times.length ? [...times].sort((a, b) => a - b)[times.length >> 1] : 0);
 
 function begin(number, keep) {
   sitting = number;
@@ -20,6 +22,7 @@ function begin(number, keep) {
   catcher = new Catcher(receiver, talker);
   light = new SignalLight();
   latest = null;
+  times.length = 0;
   plans.clear();
 }
 
@@ -30,10 +33,14 @@ function reader(port) {
       if (!mine) return port.postMessage({ value: null });
       const plan = catcher.plan(m.width, m.height);
       plans.set(port, plan);
-      port.postMessage({ value: { look: plan.look, ladder: plan.ladder } });
+      port.postMessage({ value: { look: plan.look, ladder: plan.ladder, half: plan.half } });
     } else if (m.type === 'read') {
       const plan = plans.get(port);
-      if (mine && plan) catcher.lastMillis = m.ms;
+      if (mine && plan) {
+        catcher.lastMillis = m.ms;
+        times.push(m.ms);
+        if (times.length > 30) times.shift();
+      }
       port.postMessage({ value: mine && plan ? catcher.took(plan, m.read) : false });
     } else if (mine) {
       catcher.sawBroken(m.finds, m.width, m.height);
@@ -48,7 +55,10 @@ function glance() {
   const signal = light.see(Math.floor(performance.now()), catcher.taken, catcher.readable, shown, got, catcher.trying);
   postMessage({
     type: 'glance', sitting, glance: latest, far: catcher.tooFar, signal,
-    stats: { taken: catcher.taken, readable: catcher.readable, codes: catcher.codes, torn: catcher.torn, pixelsADot: catcher.pixelsADot, ms: catcher.lastMillis },
+    stats: {
+      taken: catcher.taken, readable: catcher.readable, codes: catcher.codes, torn: catcher.torn, pixelsADot: catcher.pixelsADot, ms: middle(),
+      shown, got, step: receiver.says?.step ?? null, steps: receiver.speeds.length,
+    },
   });
 }
 

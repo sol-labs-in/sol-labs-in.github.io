@@ -15,6 +15,7 @@ export class Pages {
     this.root = root;
     this.open = null;
     this.back = null;
+    this.version = null; // a promise of the running version's first letters
   }
 
   close() {
@@ -47,6 +48,8 @@ export class Pages {
         list.append(make('h3', { textContent: name }), make('pre', { textContent: rest.join('\n') }));
       } catch { /* not kept yet and no network */ }
     }
+    const version = await this.version;
+    if (version) list.append(make('p', { className: 'version', textContent: `${word('version')} ${version}` }));
   }
 
   coffee() {

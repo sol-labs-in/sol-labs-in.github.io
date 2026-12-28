@@ -20,4 +20,7 @@ export const Tuning = Object.freeze({
   TORN_BELOW: 0.88, NO_SHIFT_MS: 12_000, CALM_MS: 6_000, SILENT_MS: 9_000, SILENT_STEP_MS: 3_000,
   BLIND_AFTER_MS: 2500, BLIND_EVERY_MS: 4000, DONE_TIMES: 4, DONE_APART_MS: 1300, DONE_HEARD: 2,
   SPEED_OVER_MS: 3000, SPEED_AFTER_MS: 1500, BLIND_ASKS: 2,
+  // Only the page's (its reader is slower): a picture is halved before reading while a dot has this many camera pixels
+  // or more, and after a halved picture brought fewer codes than expected, so many are read whole again.
+  HALVE_FROM_PIXELS_A_DOT: 4, WHOLE_AFTER_A_MISS: 20,
 });

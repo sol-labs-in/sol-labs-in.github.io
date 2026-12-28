@@ -21,6 +21,8 @@ export class Catcher {
     this.blind = 0;
     this.gaze = null;
     this.ladder = new Ladder();
+    /** Pictures still to be read at full size after a halved one fell short (the page's own; the app reads all whole). */
+    this.wholeFor = 0;
   }
 
   /** Codes are seen but too small to be read: the person should move closer. */
@@ -29,11 +31,15 @@ export class Catcher {
 
   plan(width, height) {
     if (!this.gaze || this.gaze.width !== width || this.gaze.height !== height) this.gaze = new Gaze(width, height);
-    return { gaze: this.gaze, look: this.gaze.look(), ladder: this.ladder.plan(this.trying) };
+    // Dots large in the picture: half of it says as much. Not while codes are being missed or a finer speed is tried.
+    const half = this.pixelsADot >= Tuning.HALVE_FROM_PIXELS_A_DOT && this.blind === 0 && this.wholeFor === 0 && !this.trying;
+    return { gaze: this.gaze, look: this.gaze.look(), ladder: this.ladder.plan(this.trying), half };
   }
 
   /** What was read in one picture ([read] = what ladder.js readWays returned). True = also look for unreadable codes. */
   took(plan, read) {
+    if (plan.half && read.found.filter(f => f.whole).length < Math.max(1, plan.ladder.expected)) this.wholeFor = Tuning.WHOLE_AFTER_A_MISS;
+    else if (this.wholeFor > 0) this.wholeFor--;
     this.ladder.learn(plan.ladder, read);
     let good = 0, sized = 0, pixels = 0;
     const boxes = [];

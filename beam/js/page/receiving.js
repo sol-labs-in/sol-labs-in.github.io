@@ -40,6 +40,8 @@ export class Receiving {
     this.speaking = false;
     this.waiting = null; // the file asked for
     this.stats = null;
+    this.said = null; // the last word chirped: {text, at}
+    this.path = null; // how the pictures' brightness is had
     this.pool.brain.onmessage = e => this.told(e.data);
     this.pool.brain.onerror = () => on.trouble('UNABLE');
     this.pool.brain.postMessage({ type: 'begin', sitting: this.sitting, keep });
@@ -48,6 +50,7 @@ export class Receiving {
       r.worker.onmessage = e => {
         if (e.data.type === 'free') {
           r.free = true;
+          if (e.data.path) this.path = e.data.path;
           if (e.data.noFrames) this.pool.noFrames = true; // from now on, pictures the other way
         } else if (e.data.type === 'failed' && this.alive) on.trouble('UNABLE');
       };
@@ -69,7 +72,8 @@ export class Receiving {
     } else if (m.type === 'word') {
       if (!this.alive || !m.word || this.speaking) return;
       this.speaking = true;
-      this.screen.el.under.dataset.said = `${Chirp.name(m.word.what)} ${m.word.value}`;
+      this.said = { text: `${Chirp.name(m.word.what)} ${m.word.value}`, at: performance.now() };
+      this.screen.el.under.dataset.said = this.said.text;
       await say(Chirp.say(m.word.what, m.word.value, m.id));
       this.speaking = false;
     } else if (m.type === 'file') {
@@ -106,15 +110,12 @@ export class Receiving {
     reader.free = false;
     try {
       let picture = null, width = video.videoWidth, height = video.videoHeight;
-      // The camera's own brightness where the browser hands it out (a code reads the same lying on its side).
-      if (window.VideoFrame && !this.pool.noFrames) {
-        const frame = new VideoFrame(video);
-        if (WITH_BRIGHTNESS.has(frame.format)) {
-          picture = frame;
-          ({ width, height } = frame.visibleRect);
-        } else {
-          frame.close();
-        }
+      // The camera's frame itself where the browser hands it out: nothing is copied here, and the reader cuts it to the
+      // codes' place before anything is. With brightness planes it is read as it lies (a code reads the same on its side).
+      if (window.VideoFrame && window.OffscreenCanvas && !this.pool.noFrames) {
+        picture = new VideoFrame(video);
+        if (WITH_BRIGHTNESS.has(picture.format)) ({ width, height } = picture.visibleRect);
+        else ({ displayWidth: width, displayHeight: height } = picture);
       }
       if (picture) {
         // ready

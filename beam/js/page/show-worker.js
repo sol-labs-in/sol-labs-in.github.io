@@ -24,7 +24,7 @@ onmessage = async ({ data: m }) => {
       const wall = screen.step.wall;
       postMessage({
         type: 'screen', round: m.round, dots: screen.dots, hold: screen.hold, level: screen.level,
-        wall: { width: wall.width, height: wall.height, dot: wall.dot, cols: wall.cols, rows: wall.rows }, blips: screen.step.blips,
+        wall: { width: wall.width, height: wall.height, dot: wall.dot, cols: wall.cols, rows: wall.rows }, blips: screen.step.blips, perSecond: screen.step.perSecond,
       }, [screen.dots.buffer]);
     }
   } catch (e) {
