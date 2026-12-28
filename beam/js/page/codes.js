@@ -134,17 +134,21 @@ export class Codes {
       }
       g.addColorStop(1, css(NEON));
       const wide = Tuning.QUIET_DOTS * dot;
+      // Four strips, cut to the card's round shape. No ring with a hole: an iPhone filled the hole as well, and the whole
+      // card turned green behind the codes (28 Dec).
       ctx.save();
-      ctx.beginPath();
-      if (tall) ctx.rect(left, top, bw, bh * lit);
-      else ctx.rect(left, top, bw * lit, bh);
-      ctx.clip();
       roundRect(ctx, left, top, left + bw, top + bh, round);
-      // The hole for the codes. Not by drawing it the other way round: Safari lays a rectangle always the same way, and
-      // the whole card turned green behind the codes (iPhone, 28 Dec).
-      ctx.rect(left + wide, top + wide, bw - 2 * wide, bh - 2 * wide);
+      ctx.clip();
       ctx.fillStyle = g;
-      ctx.fill('evenodd');
+      const far = tall ? bh * lit : bw * lit; // how far down (or across) the file has gone
+      const strip = (x, y, w, h) => {
+        const right = tall ? x + w : Math.min(x + w, left + far), bottom = tall ? Math.min(y + h, top + far) : y + h;
+        if (right > x && bottom > y) ctx.fillRect(x, y, right - x, bottom - y);
+      };
+      strip(left, top, bw, wide);
+      strip(left, top + bh - wide, bw, wide);
+      strip(left, top + wide, wide, bh - 2 * wide);
+      strip(left + bw - wide, top + wide, wide, bh - 2 * wide);
       ctx.restore();
     }
     // the codes
