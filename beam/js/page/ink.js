@@ -14,13 +14,13 @@ export const LIGHT = Object.freeze({
 
 const KEPT = 'beam.look'; // the one thing kept: dark or light, and only on this device
 
-/** Dark, whatever the device says, until somebody finds out that the O in SOL can be tapped. */
+/** Light on the web (the Android apps start dark), whatever the device says, until somebody finds out that the O in SOL can be tapped. */
 export const Look = {
-  chosen: DARK,
+  chosen: LIGHT,
   load() {
     try {
-      this.chosen = localStorage.getItem(KEPT) === 'light' ? LIGHT : DARK;
-    } catch { /* storage refused: dark */ }
+      this.chosen = localStorage.getItem(KEPT) === 'dark' ? DARK : LIGHT;
+    } catch { /* storage refused: light */ }
   },
   flip() {
     this.chosen = this.chosen === DARK ? LIGHT : DARK;
