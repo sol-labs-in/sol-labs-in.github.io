@@ -1,2 +1,77 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0; url=beam/"><title>SOL Labs</title></head><body><a href="beam/">SOL Beam</a></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOL Labs</title>
+<meta name="description" content="On-device artificial intelligence. For anything. Free apps that need no internet, no account and no server.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" id="theme" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SOL Labs">
+<meta property="og:description" content="On-device artificial intelligence. For anything.">
+<meta property="og:url" content="https://sol-labs-in.github.io/">
+<meta property="og:image" content="https://sol-labs-in.github.io/icons/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/labs-64.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/labs-180.png">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="labs.css">
+<script src="labs.js" defer></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<button id="sun" type="button" tabindex="-1" aria-hidden="true"></button>
+
+<main>
+  <section id="top">
+    <div class="words">
+      <h1><span class="hidden">SOL Labs. </span>On-device artificial intelligence. For anything.</h1>
+      <p>No internet. No account. No strings.</p>
+    </div>
+  </section>
+
+  <section id="recorder" data-sign="voice">
+    <div class="words">
+      <h2>Record anywhere.<br>Sound like a studio.</h2>
+      <p>The fan, the traffic, the TV next door: gone. Only your voice stays.</p>
+      <a class="open" href="recorder/">Open SOL Recorder</a>
+    </div>
+  </section>
+
+  <section id="beam" data-sign="dots">
+    <div class="words">
+      <h2>Send anything.<br>Without the internet.</h2>
+      <p>One screen shows the file. The other device’s camera catches it. No Wi-Fi, no Bluetooth.</p>
+      <a class="open" href="beam/">Open SOL Beam</a>
+    </div>
+  </section>
+
+  <section id="captions" data-sign="line">
+    <div class="words">
+      <h2>Say it your way.<br>Read every word.</h2>
+      <p>Subtitles for your videos, in Tamil, English, or the mix you really speak.</p>
+      <p class="soon">SOL Captions is coming to Android.</p>
+    </div>
+  </section>
+
+  <section id="promise">
+    <div class="words">
+      <h2>What you make<br>never reaches us.</h2>
+      <p>Everything happens on your device. We have no server to send it to, so there is nothing to leak, sell or lose. The apps are free, and they carry no ads.</p>
+      <p class="name">Sol is the sun. <span lang="ta">சொல்</span> is Tamil for word.</p>
+    </div>
+  </section>
+</main>
+
+<!-- A new app: a section above (its data-sign says what the 21 pieces become, see labs.js) and a link here. -->
+<nav aria-label="The apps">
+  <a href="#recorder"><img src="icons/recorder.svg" alt="" width="72" height="72">Recorder</a>
+  <a href="#beam"><img src="icons/beam.svg" alt="" width="72" height="72">Beam</a>
+  <a href="#captions"><img src="icons/captions.svg" alt="" width="72" height="72">Captions</a>
+</nav>
+<p id="dare">On-device artificial intelligence.</p>
+</body>
+</html>
