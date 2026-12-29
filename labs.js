@@ -20,8 +20,8 @@
     document.getElementById('theme').content = look.back;
   };
   let kept = null;
-  try { kept = localStorage.getItem(KEPT); } catch { /* storage refused: dark */ }
-  dress(kept === 'light' ? 'light' : 'dark');
+  try { kept = localStorage.getItem(KEPT); } catch { /* storage refused: light */ }
+  dress(kept === 'dark' ? 'dark' : 'light');
   sun.addEventListener('click', () => {
     const next = look === LOOKS.dark ? 'light' : 'dark';
     dress(next);
