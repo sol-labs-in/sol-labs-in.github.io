@@ -1,6 +1,6 @@
 // Keeps the whole page on the device, so that it opens and works without a network. Only this folder's own files, in a
 // cache of its own name: other pages of the same address are never touched. VERSION and FILES come from tools/stamp.mjs.
-const VERSION = 'bbba71360ea6';
+const VERSION = 'f9bc64b8b8b1';
 const FILES = [
   'app.css',
   'icons/apple-touch-icon.png',
@@ -41,6 +41,7 @@ const FILES = [
   'js/screen/clocks.js',
   'js/screen/layout.js',
   'js/screen/shapes.js',
+  'js/screen/sign.js',
   'js/store.js',
   'js/workers/files.js',
   'js/workers/reader.js',

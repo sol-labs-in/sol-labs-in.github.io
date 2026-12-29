@@ -3,9 +3,10 @@
 // the drawn ones, for taps, the keyboard and screen readers; the list scrolls as any list of the browser does.
 import { Layout, hearLayout, BUTTON_RADIUS, LINE_RADIUS, ROW_STEP, SWITCH_WIDTH, SWITCH_HEIGHT, TOOL_ICON, TOOL_WORDS, ROUND } from '../screen/layout.js';
 import {
-  clamp, ease, mix as between, sameRandom, sampleVoice, along, Dust, StageDust, roundedEnd, breath, sunlight, bigSunlight,
+  clamp, ease, mix as between, sameRandom, Dust, StageDust, roundedEnd, breath, sunlight, bigSunlight,
   LOGO_SIZE, SUN_RADIUS, LETTER_GAP, SUN_REACH, BIG_SUN_RADIUS, BIG_SUN_REACH,
 } from '../screen/shapes.js';
+import { drawSign } from '../screen/sign.js';
 import { Fade, Timeline, ProgressClock, ListeningSun } from '../screen/clocks.js';
 import { Look, css, mix, style, draw, centred, widthOf, icon, roundRect, halo } from './ink.js';
 import { word, clock, minutesLeft } from './words.js';
@@ -516,7 +517,7 @@ export class Screen {
     }
   }
 
-  /** The first screen: the promise and the small voice line, or the list of recordings; the two ways to begin. */
+  /** The first screen: the promise and the moving sign, or the list of recordings; the two ways to begin. */
   drawOpen(t, open) {
     const ctx = this.ctx, l = this.place, p = this.palette;
     if (!this.entries.length) {
@@ -524,7 +525,7 @@ export class Screen {
       const st = this.style(28, 600, -0.6);
       centred(ctx, word('promise_one'), st, l.stageX, promiseY - 18.5, p.text, open, l.stageWidth);
       centred(ctx, word('promise_two'), st, l.stageX, promiseY + 18.5, p.text, open, l.stageWidth);
-      this.drawPreview(open);
+      this.drawPreview(t, open, promiseY + 18.5);
     } else {
       this.el.list.hidden = this.phase !== 'OPEN';
       this.drawList(open);
@@ -537,19 +538,16 @@ export class Screen {
     icon(ctx, 'import', x - w / 2 - 17, l.checkY, 19, p.labelOff, ink);
   }
 
-  /** The small voice line above the button, clean. */
-  drawPreview(alpha) {
-    const ctx = this.ctx, l = this.place, p = this.palette;
-    const x0 = (l.landscape ? l.stageX : l.columnX) - l.columnWidth / 2;
-    const w = l.columnWidth;
-    const sample = sampleVoice();
-    const points = Math.min(1024, Math.trunc(w) + 1);
-    this.trace(x0, l.previewY, w, points, i => {
-      const x = i / (points - 1);
-      return roundedEnd(1.1 + along(sample, x) * 17, Math.min(x, 1 - x) * w);
-    });
-    ctx.fillStyle = css(p.text, alpha * 0.55);
-    ctx.fill();
+  /** The moving sign between the promise and the button; from its beginning whenever the first screen comes back. */
+  drawPreview(t, alpha, under) {
+    const l = this.place, p = this.palette;
+    if (!(t - this.signSeen < 0.5)) this.signFrom = t;
+    this.signSeen = t;
+    // in the middle of what is free under the promise, never far from it; as large as that place allows
+    const free = (l.landscape ? l.stageBottom : l.startY - BUTTON_RADIUS) - under;
+    const y = under + Math.min(free / 2, l.landscape ? 104 : 190) + 3;
+    const u = Math.max(1.5, Math.min(4.6, l.columnWidth / 78, (y - under) / 16));
+    drawSign(this.ctx, l.stageX, y, u, t - this.signFrom, (name, a) => css(p[name], a * alpha), this.still.matches);
   }
 
   drawList(open) {
