@@ -37,7 +37,7 @@
   // The first page is the house, the last its promise; every app in between names its sign.
   const HOME = 0, PROMISE = sections.length - 1, APPS = sections.map((_, i) => i).slice(1, -1);
   const sign = i => sections[i]?.dataset.sign ?? '';
-  let W = 0, H = 0, dpr = 1, flat = false, tops = null;
+  let W = 0, H = 0, dpr = 1, flat = false, tops = null, dockRoom = 150;
 
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = x => x * x * (3 - 2 * x);
@@ -165,6 +165,86 @@
     [...'LABS'].forEach((c, i) => pen.fillText(c, s.x + (i - 1.5) * r * 1.36 * (1 + (1 - a) * .5), s.y + r * 2.72));
   }
 
+  // ---- the end: "you have our word" becomes சொல், that becomes S L, and the sun sinks into the gap. The name explains itself.
+  const MANY = 1300, READ = 4.6; // so long the promise stands before its last word goes on
+  const wordAt = document.getElementById('word');
+  let shapes = null; // the three as dots: [x, y] from the middle, for one radius of the sun
+
+  /** What [paint] draws, as MANY points, those on the left first, so that dots travel short ways. */
+  function points(r, paint) {
+    const w = Math.ceil(r * 8), h = Math.ceil(r * 4), page = document.createElement('canvas');
+    page.width = w; page.height = h;
+    const p = page.getContext('2d', { willReadFrequently: true });
+    p.translate(w / 2, h / 2);
+    paint(p);
+    const data = p.getImageData(0, 0, w, h).data, all = [];
+    const step = Math.max(1, Math.round(r / 44));
+    for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[4 * (y * w + x) + 3] > 120) all.push([x - w / 2, y - h / 2, chance(x * 7 + y * 131)]);
+    if (!all.length) return Array.from({ length: MANY }, () => [0, 0]);
+    all.sort((a, b) => a[2] - b[2]);
+    return Array.from({ length: MANY }, (_, i) => all[i % all.length]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  }
+  const TAMIL = '"Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", Inter, sans-serif';
+  const english = (p, size) => { p.font = `500 ${size}px Inter, sans-serif`; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.fillText('word', 0, size * .27); };
+  const tamil = (p, r) => { p.font = `500 ${r * 1.75}px ${TAMIL}`; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.fillText('சொல்', 0, r * .6); };
+  const letters = (p, r) => { p.font = `400 ${r * 2.68}px Inter, sans-serif`; p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.fillText('S', -r * 2.43, r * .975); p.fillText('L', r * 2.5, r * .975); };
+  const part = (age, from, long) => ease(clamp((age - from) / long));
+
+  /** Where the end stands: the sun from [s], [r] to its place in the name. [age] = seconds on the last page. */
+  function ending(s, r, near, age) {
+    const home = suns()[HOME], q = home.r, t = age - READ;
+    const low = flat ? (H - dockRoom) * .5 : Math.max((H - dockRoom) * .6, s.y + r + q * 1.95);
+    const sink = part(t, 6.9, 1.5) * near, rise = part(t, 9.3, 1.2) * near;
+    const x = flat ? mix(W * .59, W / 2, sink) : W / 2, y = mix(low, flat ? q * 1.6 + 6 : home.y, rise);
+    return { q, t, x, y, near, sun: { x: mix(s.x, x, sink), y: mix(s.y, y, sink) }, r: mix(r, q, sink), hide: part(t, 0, .7) };
+  }
+
+  function dots(e, a, b, k, before, after) {
+    // the letters themselves let go of the dots, and take them in again
+    before(1 - part(k, 0, .22));
+    after(part(k, .8, .2));
+    pen.fillStyle = ink(look.text, e.near * part(k, 0, .12));
+    const d = Math.max(.85, e.q / 40);
+    for (let i = 0; i < MANY; i++) {
+      const own = ease(clamp(k * 1.5 - chance(i + 60) * .5)), arc = Math.sin(own * Math.PI) * (chance(i + 7) - .5) * e.q * .9;
+      pen.beginPath();
+      pen.arc(e.x + mix(a[i][0], b[i][0], own), e.y + mix(a[i][1], b[i][1], own) + arc, d, 0, 6.3);
+      pen.fill();
+    }
+  }
+
+  function play(e) {
+    const { t, q, near } = e;
+    if (t <= 0 || near <= 0) return;
+    if (!shapes || shapes.r !== q) shapes = { r: q, word: points(q, p => english(p, q * 1.7)), sol: points(q, p => tamil(p, q)), name: points(q, p => letters(p, q)) };
+    const drawn = (paint, a) => { if (a <= .004) return; pen.save(); pen.translate(e.x, e.y); pen.fillStyle = ink(look.text, a * near); paint(pen); pen.restore(); };
+    // "word" leaves its sentence and comes to the middle
+    if (t < 1.9) {
+      const go = part(t, .15, 1.05), from = wordAt.getBoundingClientRect(), small = parseFloat(getComputedStyle(wordAt).fontSize), size = mix(small, q * 1.7, go);
+      pen.save();
+      pen.translate(mix(from.left + from.width / 2, e.x, go), mix(from.top + from.height / 2 + small * .06, e.y, go));
+      pen.fillStyle = ink(look.text, near);
+      english(pen, size);
+      pen.restore();
+    } else if (t < 3) dots(e, shapes.word, shapes.sol, (t - 1.9) / 1.1, a => drawn(p => english(p, q * 1.7), a), a => drawn(p => tamil(p, q), a));
+    else if (t < 5) drawn(p => tamil(p, q), 1);
+    else if (t < 6.1) dots(e, shapes.sol, shapes.name, (t - 5) / 1.1, a => drawn(p => tamil(p, q), a), a => drawn(p => letters(p, q), a));
+    else drawn(p => letters(p, q), 1);
+    // one line under each
+    const say = (text, a, colour, size, weight, dy) => { if (a <= .004) return; pen.font = `${weight} ${size}px Inter, sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.fillStyle = ink(colour, a * near); pen.fillText(text, e.x, e.y + dy); };
+    const under = q * 2.3;
+    say('Tamil for word.', part(t, 2.8, .4) * (1 - part(t, 4.6, .4)), look.grey, 17, 400, under);
+    say('Say it: sol.', part(t, 5.7, .4) * (1 - part(t, 7.2, .35)), look.grey, 17, 400, under);
+    say('Sol, the sun.', part(t, 7.7, .4) * (1 - part(t, 9, .35)), look.grey, 17, 400, under);
+    const labs = part(t, 9.9, .8);
+    if (labs > 0) {
+      pen.fillStyle = ink(look.grey, labs * near);
+      pen.font = `300 ${q * .68}px Inter, sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'alphabetic';
+      [...'LABS'].forEach((c, i) => pen.fillText(c, e.x + (i - 1.5) * q * 1.36, e.y + q * 2.72));
+      say('You have our word.', part(t, 10.5, .8), look.text, clamp(W * .023, 21, 27), 500, q * 3.75 + 16);
+    }
+  }
+
   // ---- every frame
   let asked = 0, still = 0;
   function wake() {
@@ -188,8 +268,12 @@
     const all = suns(), a = all[from], b = all[to];
     const s = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) };
     const breath = calm.matches ? .5 : .5 - .5 * Math.cos(t * Math.PI / 2.6);
-    const r = mix(a.r, b.r, k), full = r * (1 + .012 * breath);
+    let r = mix(a.r, b.r, k);
     const near = p => clamp(1 - Math.abs(at - p) * 2.2), old = p => (page === p ? age : 0);
+
+    const end = !calm.matches && near(PROMISE) > 0 ? ending(s, r, near(PROMISE), old(PROMISE)) : null;
+    if (end) { s.x = end.sun.x; s.y = end.sun.y; r = end.r; }
+    const full = r * (1 + .012 * breath);
 
     light(s, r, .82 + .36 * breath);
     logo(s, r, 1 - ease(clamp(at * 1.9)));
@@ -213,6 +297,7 @@
     }
     for (const p of APPS) if (sign(p) === 'line' && near(p) > 0) subtitle(s, r, near(p), old(p));
 
+    if (end) play(end);
     pen.fillStyle = ink(look.text, 1);
     pen.beginPath();
     pen.arc(s.x, s.y, full, 0, 6.3);
@@ -221,7 +306,8 @@
     sun.style.cssText = `left:${s.x - r}px;top:${s.y - r}px;width:${2 * r}px;height:${2 * r}px`;
     words.forEach((w, i) => {
       const seen = ease(clamp(1 - Math.abs(at - i) * 2.6));
-      w.style.opacity = seen;
+      if (i === PROMISE) wordAt.style.visibility = end && end.t > 0 ? 'hidden' : '';
+      w.style.opacity = i === PROMISE && end ? seen * (1 - end.hide) : seen;
       w.style.transform = `translateY(${clamp(i - at, -1, 1) * 46}px)`;
       w.classList.toggle('here', seen > .5);
     });
@@ -241,6 +327,8 @@
   }
 
   function size() {
+    root.classList.toggle('calm', calm.matches);
+    shapes = null;
     dpr = Math.min(3, devicePixelRatio || 1);
     W = root.clientWidth;
     H = innerHeight;
@@ -258,12 +346,12 @@
     dock.classList.toggle('more', more);
     // Sun, sign and words stand as one block in the middle of the room above the dock; the three apps share one height.
     tops = null;
-    const kept = innerHeight - dock.getBoundingClientRect().top + 6, r = suns().map(s => s.r), high = words.map(w => w.offsetHeight);
+    dockRoom = innerHeight - dock.getBoundingClientRect().top + 6, r = suns().map(s => s.r), high = words.map(w => w.offsetHeight);
     const under = i => i === HOME ? r[i] * 3.75 : i === PROMISE ? r[i] * 1.75 : sign(i) === 'line' ? r[i] / 12.5 * 28 + clamp(r[i] * .5, 17, 27) * 2.6 : r[i] / 12.5 * 38;
-    const middle = list => Math.max(r[list[0]] * 1.45, (H - kept - Math.max(...list.map(i => under(i) + high[i])) + r[list[0]]) / 2 + (H > 700 ? 6 : 0));
+    const middle = list => Math.max(r[list[0]] * 1.45, (H - dockRoom - Math.max(...list.map(i => under(i) + high[i])) + r[list[0]]) / 2 + (H > 700 ? 6 : 0));
     const apps = middle(APPS);
     if (!flat) tops = [middle([HOME]), ...APPS.map(() => apps), middle([PROMISE])];
-    words.forEach((w, i) => w.style.setProperty('--words-top', `${flat ? Math.max(14, (H - kept - high[i]) / 2) : tops[i] + under(i)}px`));
+    words.forEach((w, i) => w.style.setProperty('--words-top', `${flat ? Math.max(14, (H - dockRoom - high[i]) / 2) : tops[i] + under(i)}px`));
     wake();
   }
 
