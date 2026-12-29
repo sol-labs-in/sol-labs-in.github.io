@@ -110,13 +110,16 @@
     }
   }
 
-  const SAID = ['எப்படி இருக்கீங்க?', 'Eppadi irukeenga?', 'How are you?'];
-  /** The subtitle over the line: one sentence, the three ways SOL Captions writes it. */
+  const SAID = ['எப்படி இருக்கீங்க?', 'Eppadi irukeenga?', 'Traffic-ல மாட்டிக்கிட்டேன், five minutes.'];
+  /** What SOL Captions writes: Tamil, the same in Tanglish, and the mix people really speak. */
   function subtitle(s, r, near, age) {
     const each = 3.2, i = calm.matches ? 1 : Math.floor(age / each) % 3, at = calm.matches ? 9 : age % each;
     const text = SAID[i], a = near * (calm.matches ? 1 : clamp((each - at) / .3));
-    const size = Math.round(clamp(r * .5, 17, 27));
-    pen.font = `500 ${size}px Inter, "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", sans-serif`;
+    const room = flat ? W * .46 : W - 32, face = px => `500 ${px}px Inter, "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", sans-serif`;
+    let size = Math.round(clamp(r * .5, 17, 27));
+    pen.font = face(size);
+    const long = pen.measureText(text).width;
+    if (long > room) pen.font = face(size *= room / long); // whatever Tamil font the device has, the sentence stays whole
     pen.textAlign = 'left';
     pen.textBaseline = 'middle';
     const wide = pen.measureText(text).width, x = s.x - wide / 2, y = s.y + r / 12.5 * 23 + size * 1.35;
